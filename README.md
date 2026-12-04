@@ -1,6 +1,6 @@
 # Programy lekowe NFZ — pacjenci i wydatki płatnika
 
-Statyczny dashboard (HTML + JS, bez serwera i bazy danych) z liczbą pacjentów i wydatkami NFZ w wybranych programach lekowych: B.6, B.44, B.59, B.75, B.88, B.101, B.125, B.128, B.129, B.156, B.157, B.159, B.162, B.163.FM, B.169, B.170 oraz RDTL (wskazania spoza programów).
+Statyczny dashboard (HTML + JS, bez serwera i bazy danych) z liczbą pacjentów i wydatkami NFZ w wybranych programach lekowych: B.6, B.44, B.59, B.75, B.88, B.101, B.125, B.128, B.129, B.156, B.157, B.159, B.162, B.163.FM, B.169, B.170, B.54, B.12.FM oraz RDTL (wskazania spoza programów).
 
 - Pacjenci na terapii w kwartałach od I kw. 2024 do II kw. 2026, w podziale na kraj, województwo, miasto i ośrodek, z mapą ośrodków i zmianami kw/kw.
 - Wydatki NFZ na leki w programach w półroczach od 2016 r.
