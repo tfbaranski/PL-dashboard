@@ -4,32 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Programy lekowe NFZ – pacjenci i wydatki</title>
+<link rel="stylesheet" href="../assets/theme.css">
 <style>
-:root{color-scheme:light;
- --page:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--axis:#c3c2b7;--ring:rgba(11,11,11,.10);
- --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--s6:#008300;--s7:#6250d6;--s8:#e34948;--other:#b4b2ab;
- --up:#006300;--down:#d03b3b;--land:#f0efec;--sel:#eb6834;--wash:rgba(42,120,214,.07)}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;
- --page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);
- --s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#008300;--s7:#9085e9;--s8:#e66767;--other:#5d5c58;
- --up:#0ca30c;--down:#e66767;--land:#242422;--sel:#d95926;--wash:rgba(57,135,229,.12)}}
+/* Kolory, czcionki i nagłówek pochodzą ze wspólnego pliku theme.css; wartości zapasowe działają, gdy go nie ma. */
+:root{
+ --page:var(--bg,#ebe9e4);--surface:var(--panel,#fff);--ink:var(--ink,#24221f);--ink2:var(--ink2,#4a4640);--muted:var(--muted,#6a655d);--grid:var(--line,#dcd8d0);--axis:var(--axis,#c3bdb2);--ring:var(--line,#dcd8d0);
+ --s1:var(--c1,#3b3834);--s2:var(--c2,#a8643a);--s3:var(--c3,#6b7d68);--s4:var(--c4,#b8860b);--s5:var(--c5,#8a7a62);--s6:var(--c6,#5d7388);--s7:var(--c7,#8a5a72);--s8:var(--c8,#b8b0a3);--other:var(--c8,#b8b0a3);
+ --up:var(--good,#2f6b3a);--down:var(--bad,#b3372f);--land:var(--accent-soft,#ebe8e2);--sel:var(--c2,#a8643a);--wash:var(--accent-soft,#ebe8e2)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{padding:20px 24px 8px;max-width:1400px;margin:0 auto}
-h1{font-size:20px;margin:0 0 4px;font-weight:650}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 var(--sans,system-ui,-apple-system,"Segoe UI",sans-serif);font-variant-numeric:tabular-nums}
+.intro{padding:16px 24px 6px;max-width:1400px;margin:0 auto}
+.intro h2{font-size:20px;margin:0 0 4px;font-weight:650}
 .sub{color:var(--ink2);font-size:13px}
 .filters{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--ring)}
 .frow{max-width:1400px;margin:0 auto;padding:10px 24px;display:flex;gap:10px;flex-wrap:wrap;align-items:end}
 .f{display:flex;flex-direction:column;gap:3px;min-width:150px;flex:1}
 .f.wide{flex:2;min-width:240px}
 .f label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-select,button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:7px 9px;max-width:100%}
+select,button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--ring);border-radius:var(--r-ctl,6px);padding:7px 9px;max-width:100%}
 button{cursor:pointer}
 button:hover{background:var(--wash)}
 main{max-width:1400px;margin:0 auto;padding:14px 24px 40px}
 #scope{font-size:13px;color:var(--ink2);margin:2px 0 12px}
 .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
-.tile,.card{background:var(--surface);border:1px solid var(--ring);border-radius:12px}
+.tile,.card{background:var(--surface);border:1px solid var(--ring);border-radius:var(--r-card,10px)}
 .tile{padding:12px 14px}
 .tl{font-size:12px;color:var(--ink2)}
 .tv{font-size:28px;font-weight:600;margin:2px 0}
@@ -60,9 +58,9 @@ svg .xhair{stroke:var(--axis);stroke-width:1}
 .bub.dim{fill-opacity:.18}
 .bub.ow{stroke-width:2}
 .bublbl{fill:#fff;font-size:11px;font-weight:600;pointer-events:none}
-.seg{display:inline-flex;border:1px solid var(--ring);border-radius:8px;overflow:hidden}
+.seg{display:inline-flex;border:1px solid var(--ring);border-radius:var(--r-ctl,6px);overflow:hidden}
 .seg button{border:0;border-radius:0;padding:4px 10px;font-size:12px}
-.seg button.on{background:var(--s1);color:#fff}
+.seg button.on{background:var(--accent,#3b3834);color:var(--on-accent,#fff)}
 .seg{flex:none}
 .grid2.mt{grid-template-columns:1fr 1.35fr}
 #t-centres td:nth-child(2){min-width:260px}
@@ -95,16 +93,20 @@ details summary{cursor:pointer;font-weight:620;font-size:15px}
 .meth{font-size:13px;color:var(--ink2);max-width:1000px}
 .meth h3{font-size:13px;color:var(--ink);margin:14px 0 4px}
 .meth li{margin:3px 0}
-@media (max-width:900px){.kpi{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.tv{font-size:22px}header,main,.frow{padding-left:12px;padding-right:12px}.filters{position:static}}
+@media (max-width:900px){.kpi{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.tv{font-size:22px}.intro,main,.frow{padding-left:12px;padding-right:12px}.filters{position:static}}
 </style>
 </head>
 <body>
-<header>
- <a href="en/" style="float:right;font-size:13px;font-weight:600">English version →</a>
- <a href="https://programylekowe.info.pl/" style="display:inline-block;font-size:13px;font-weight:600;margin-bottom:6px">← Strona główna</a>
- <h1>Programy lekowe NFZ — pacjenci i wydatki płatnika</h1>
- <div class="sub">Liczba pacjentów w czasie (kraj → województwo → miasto → ośrodek) i wartość refundacji leków. Dane NFZ, kalibrowane do realizacji programów (stan: I półrocze 2026).</div>
+<header class="hubbar">
+ <a class="hb-home" href="https://programylekowe.info.pl/" title="Wróć do strony głównej serwisu">← Strona główna</a>
+ <h1>Pacjenci i wydatki NFZ</h1>
+ <span class="grow"></span>
+ <a class="hb-btn" href="en/">English version →</a>
 </header>
+<div class="intro">
+ <h2>Programy lekowe NFZ — pacjenci i wydatki płatnika</h2>
+ <div class="sub">Liczba pacjentów w czasie (kraj → województwo → miasto → ośrodek) i wartość refundacji leków. Dane NFZ, kalibrowane do realizacji programów (stan: I półrocze 2026).</div>
+</div>
 <div class="filters"><div class="frow">
  <div class="f wide"><label for="f-prog">Program lekowy</label><select id="f-prog"></select></div>
  <div class="f wide"><label for="f-sub">Produkt / substancja</label><select id="f-sub"></select></div>
