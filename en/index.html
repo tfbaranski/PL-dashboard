@@ -183,7 +183,20 @@ details summary{cursor:pointer;font-weight:620;font-size:15px}
  </details>
 </main>
 <div id="tip" hidden></div>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script>
+(function(){
+  var sel=document.getElementById('f-prog'); if(sel) sel.innerHTML='<option>Loading data…</option>';
+  function fail(e){
+    if(sel) sel.innerHTML='<option>Could not load the data</option>';
+    var m=document.createElement('div'); m.style.cssText='margin:12px;padding:12px;border:1px solid #d03b3b;border-radius:8px;color:#d03b3b;font:14px system-ui';
+    m.innerHTML='Could not load the data ('+(e&&e.message?e.message:e)+'). <a href="#" onclick="location.reload();return false">Try again</a>';
+    var f=document.querySelector('.filters')||document.body; f.parentNode.insertBefore(m,f.nextSibling);
+  }
+  fetch('data.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+   .then(function(d){ window.NFZ_DATA=d; var s=document.createElement('script'); s.src='app.js?v=20261208'; s.onerror=function(){fail(new Error('app.js'))}; document.body.appendChild(s); })
+   .catch(fail);
+  window.addEventListener('error',function(ev){ if(!window.__nfzOk && ev.message) console.error(ev.message); });
+})();
+</script>
 </body>
 </html>
