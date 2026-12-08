@@ -4,11 +4,13 @@
 #   /home/claude/data2/long/*.xlsx        – IV.3.2 długie (Dysk: Claude/Dane NFZ/03_Zestawienie_zbiorcze)
 #   /home/claude/data2/ref/RRRR_H1.xlsx,  – komunikaty DGL (Dysk: …/04_Refundacja_EAN_programy_lekowe):
 #                         RRRR_Y.xlsx       I-VI -> RRRR_H1, koncowy (lub I-XII) -> RRRR_Y, 2016: I-XII_korekta -> 2016_Y
-#   /home/claude/data2/program_lekowy_RRRR-MM-DD_RRRR.xlsm – raport „Programy lekowe” (Dysk: …/Dane NFZ; brany jest najnowszy)
+#   /home/claude/data2/nfz_zarz/ – zarządzenie Prezesa NFZ (DGL, BAW): zał. 4 wykaz programów ICD-10 (TSV) i zał. 1m katalog leków GTIN→substancja (docx); kopia w pipeline/inputs/nfz_zarz
+#   /home/claude/data2/kontrakty.json – umowy z API Umowy NFZ (repo tfbaranski/nfz-kontrakty-pl, data/kontrakty.json)
 #   /home/claude/data/zip1/<okno>/*.csv  – zestawienia ICD-10×EAN (pipeline/inputs/ICD10_EAN_osrodki.zip lub nowsze z Dysku …/07_ICD10_EAN_osrodki)
 set -euo pipefail
 PIPE="$(cd "$(dirname "$0")" && pwd)"
-mkdir -p /home/claude/{scripts,work,site,site_en,data/zip1,data2/long,data2/ref}
+mkdir -p /home/claude/{scripts,work,site,site_en,data/zip1,data2/long,data2/ref,data2/nfz_zarz}
+cp -n "$PIPE"/inputs/nfz_zarz/* /home/claude/data2/nfz_zarz/
 cp "$PIPE"/scripts/* /home/claude/scripts/
 cp "$PIPE"/inputs/centres_base.pkl /home/claude/work/
 cp "$PIPE"/templates/pl/* /home/claude/site/

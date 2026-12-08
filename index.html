@@ -143,19 +143,20 @@ details summary{cursor:pointer;font-weight:620;font-size:15px}
     <li><b>Tabela IV.3.2 „Leczenie szpitalne – programy lekowe”</b> ze sprawozdań okresowych NFZ (uchwały Rady NFZ), I półrocze 2016 – I półrocze 2026: liczba rozliczonych jednostek i liczba osób dla każdego programu, świadczenia (substancji) i oddziału wojewódzkiego. Dane narastające: II półrocze = rok − I półrocze (jednostki); liczba osób w roku i w I półroczu.</li>
     <li><b>Komunikaty DGL o kwocie refundacji wg EAN</b> (programy lekowe i chemioterapia), I półrocze 2016 – I półrocze 2026; za rok użyto raportów końcowych. Od 2020 r. raport rozdziela programy lekowe i chemioterapię; wcześniej udział programów dla EAN przyjęto z najbliższego okresu z podziałem.</li>
     <li><b>Liczba pacjentów wg ICD-10 i EAN w ośrodkach</b> (Otwarte Dane NFZ): 7 kroczących okien 4-kwartalnych (2024 … III kw. 2025–II kw. 2026), wartości 1–4 utajnione jako „&lt;5”.</li>
-    <li><b>Raport „Programy lekowe” NFZ</b> (stan na 30.11.2026): przypisanie EAN→program, kody ICD-10 programów, nazwy programów oraz umowy ośrodków na 2026 r. (arkusz „Kontrakty”).</li>
+    <li><b>Zarządzenie Prezesa NFZ nr 75/2026/DGL</b> (Baza Aktów Własnych NFZ): załącznik 4 „Wykaz programów lekowych” – kody ICD-10 programów; załącznik 1m „Katalog leków refundowanych stosowanych w programach lekowych” – przypisanie kodu GTIN/EAN do kodu substancji czynnej.</li>
+    <li><b>API „Umowy NFZ”</b> (api.nfz.gov.pl): umowy ośrodków na programy lekowe w 2026 r. (zbiór pobierany co tydzień, repozytorium nfz-kontrakty-pl).</li>
    </ul>
    <h3>Zakres</h3>
    <ul>
-    <li>Wszystkie programy lekowe, w których od 2024 r. rozliczono substancje czynne (145 programów + RDTL). Programy nowe, bez danych w sprawozdaniach (B.178, B.179), pojawią się po publikacji kolejnych tabel.</li>
+    <li>Wszystkie programy lekowe, w których od 2024 r. rozliczono substancje czynne (145 programów + RDTL). Programy nowe, bez danych w sprawozdaniach (B.178, B.179), pojawią się po publikacji kolejnych tabel. Wszystkie dane pochodzą wyłącznie ze źródeł NFZ.</li>
     <li>W programie B.6 pokazano tylko leki PD-1/PD-L1 (udziały liczone do ich sumy). B.12.FM i B.162 mają dodatkowo widoki części programu (opis niżej).</li>
    </ul>
    <h3>Łączenie i kalibracja</h3>
    <ul>
-    <li>Kody EAN ujednolicono (14-cyfrowy GTIN z wiodącym zerem). Każdy wiersz ośrodek×ICD×EAN przypisano do programu wg zgodności ICD-10 z programami, w których refundowany jest dany EAN; przy kilku pasujących programach udział wg liczby osób z IV.3.2 w województwie i umów ośrodka. Kody Z51.x i przerzuty C77–C79 dzielone proporcjonalnie do pewnych rozpoznań ośrodka; pozostałe kody → RDTL. Leki z katalogu chemioterapii z rozpoznaniem onkologicznym spoza programów traktowane jako chemioterapia (pominięte).</li>
+    <li>Kody EAN ujednolicono (14-cyfrowy GTIN z wiodącym zerem) i przypisano do kodu substancji wg załącznika 1m zarządzenia NFZ (EAN spoza bieżącego katalogu – wg nazwy substancji z komunikatów DGL). Każdy wiersz ośrodek×ICD×EAN przypisano do programu wg zgodności ICD-10 z programami, w których refundowany jest dany EAN; przy kilku pasujących programach udział wg liczby osób z IV.3.2 w województwie i umów ośrodka. Kody Z51.x i przerzuty C77–C79 dzielone proporcjonalnie do pewnych rozpoznań ośrodka; pozostałe kody → RDTL. Leki rozliczane też w chemioterapii (EAN obecny w arkuszu „Chemioterapia” komunikatów DGL) z rozpoznaniem onkologicznym spoza programów traktowane jako chemioterapia (pominięte).</li>
     <li>Pacjent ośrodka dla substancji = maksimum po kodach EAN, „&lt;5” = 1,5.</li>
     <li>Cel kalibracji dla substancji × województwo: okno 2024 i 2025 = liczba osób w roku z IV.3.2; okna kończące się w II kw. = I półrocze × relacja rok/I półrocze; okna pośrednie interpolowane. Ośrodki w województwie skalowane tak, by suma = cel.</li>
-    <li>Jeśli IV.3.2 wykazuje pacjentów w województwie, a zestawienie ośrodków nie ma rekordów (np. EAN nieobecny w raporcie leków), pacjentów przypisano ośrodkom z umową 2026 na program proporcjonalnie do wartości umowy na leki (oznaczenie „umowa”); bez umów — pozycja „ośrodki nieustalone” w województwie. Dotyczy ok. 7% pacjentów (W7), głównie programów bez danych EAN w zestawieniach (np. B.28, B.30, B.57 – toksyna botulinowa).</li>
+    <li>Jeśli IV.3.2 wykazuje pacjentów w województwie, a zestawienie ośrodków nie ma rekordów (np. lek bez rekordów w zestawieniach), pacjentów przypisano ośrodkom z umową 2026 na program proporcjonalnie do wartości umowy na leki (oznaczenie „umowa”); bez umów — pozycja „ośrodki nieustalone” w województwie. Dotyczy ok. 0,2% pacjentów (W7).</li>
     <li>„Pacjenci” przy wszystkich substancjach = suma po substancjach (konwencja NFZ); pacjent leczony skojarzeniem liczony jest przy każdej substancji.</li>
    </ul>
    <h3>Pacjenci w kwartale</h3>

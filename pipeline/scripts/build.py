@@ -46,7 +46,7 @@ for p in PROGS[:-1]:
             if not pl or sum(nz(x) for x in pl['persons'][PER.index('2024H1'):])==0: continue  # bez substancji nieużywanych od 2024
         nm=str(s['name']); w0=nm.split(' ')[0]; lat=nm.split(' - ')[0].strip(); _en=[e.get('inn_en') for e in v['eans'] if e['svc']==svc and e.get('inn_en')]
         _en=max(set(_en),key=_en.count) if _en else ''
-        inn=INN.get(w0) or INN.get(lat) or (_en[:1].upper()+_en[1:] if _en else re.sub(r'\s+A\s+\d.*$','',lat).title())
+        inn=INN.get(w0) or INN.get(lat) or (_en[:1].upper()+_en[1:] if _en else ' '.join(re.sub(r'(?i)um$','',w) if len(w)>6 else w for w in re.sub(r'\s+A\s+\d.*$','',lat).title().split()))
         if ' + RELATLIMAB' in nm: inn='Niwolumab + relatlimab'
         if w0=='AMIVANTAMABUM': inn+=' s.c.' if ' SC ' in nm else ' i.v.'
         brands=sorted({e['name'] for e in v['eans'] if e['svc']==svc})

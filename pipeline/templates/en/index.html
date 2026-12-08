@@ -139,19 +139,20 @@ details summary{cursor:pointer;font-weight:620;font-size:15px}
     <li><b>Table IV.3.2 “Hospital treatment – drug programmes”</b> from NFZ periodic reports (NFZ Council resolutions), H1 2016 – H1 2026: units billed and number of persons for each programme, service (substance) and regional branch. Cumulative data: H2 = year − H1 (units); persons per year and per H1.</li>
     <li><b>DGL refund statements by EAN</b> (drug programmes and chemotherapy), H1 2016 – H1 2026; final reports used for full years. From 2020 the report separates drug programmes from chemotherapy; before that the programme share per EAN is taken from the nearest period with the split.</li>
     <li><b>Patients by ICD-10 and EAN at centres</b> (NFZ Open Data): 7 rolling 4-quarter windows (2024 … Q3 2025–Q2 2026), values 1–4 suppressed as “&lt;5”.</li>
-    <li><b>NFZ “Drug programmes” report</b> (as of 30.11.2026): EAN→programme mapping, programme ICD-10 codes, programme names and 2026 centre contracts (“Kontrakty” sheet).</li>
+    <li><b>NFZ President’s Order no. 75/2026/DGL</b> (NFZ legal acts database): annex 4 “List of drug programmes” – programme ICD-10 codes; annex 1m “Catalogue of reimbursed drugs used in drug programmes” – GTIN/EAN to active-substance code.</li>
+    <li><b>NFZ “Contracts” API</b> (api.nfz.gov.pl): centre contracts for drug programmes in 2026 (collected weekly, nfz-kontrakty-pl repository).</li>
    </ul>
    <h3>Scope</h3>
    <ul>
-    <li>All drug programmes with active substances billed since 2024 (145 programmes + RDTL). New programmes with no report data yet (B.178, B.179) will appear once the next tables are published.</li>
+    <li>All drug programmes with active substances billed since 2024 (145 programmes + RDTL). New programmes with no report data yet (B.178, B.179) will appear once the next tables are published. All data come exclusively from NFZ sources.</li>
     <li>B.6 shows PD-1/PD-L1 drugs only (shares relative to their sum). B.12.FM and B.162 also have programme-part views (see below).</li>
    </ul>
    <h3>Linking and calibration</h3>
    <ul>
-    <li>EANs were normalised (14-digit GTIN with leading zero). Each centre×ICD×EAN row is assigned to a programme by matching the ICD-10 code with programmes in which the EAN is reimbursed; with several matching programmes, split by persons in IV.3.2 in the voivodeship and centre contracts. Z51.x and metastasis codes C77–C79 are split in proportion to the centre’s definite diagnoses; other codes → RDTL. Chemotherapy-catalogue drugs with oncological diagnoses outside programmes are treated as chemotherapy (excluded).</li>
+    <li>EANs were normalised (14-digit GTIN with leading zero) and mapped to substance codes using annex 1m of the NFZ order (EANs no longer in the catalogue – by substance name from DGL statements). Each centre×ICD×EAN row is assigned to a programme by matching the ICD-10 code with programmes in which the EAN is reimbursed; with several matching programmes, split by persons in IV.3.2 in the voivodeship and centre contracts. Z51.x and metastasis codes C77–C79 are split in proportion to the centre’s definite diagnoses; other codes → RDTL. Drugs also billed in chemotherapy (EAN present in the “Chemioterapia” sheet of DGL statements) with oncological diagnoses outside programmes are treated as chemotherapy (excluded).</li>
     <li>Centre patients per substance = maximum over EANs, “&lt;5” = 1.5.</li>
     <li>Calibration target per substance × voivodeship: windows 2024 and 2025 = persons per year from IV.3.2; windows ending in Q2 = H1 × year/H1 ratio; intermediate windows interpolated. Centres in a voivodeship are scaled to sum to the target.</li>
-    <li>Where IV.3.2 shows patients in a voivodeship but the centre data has no records (e.g. EAN missing from the drug list), patients are assigned to centres with a 2026 programme contract in proportion to the drug contract value (flag “contract”); without contracts — “unidentified centres” in the voivodeship. About 7% of patients (W7), mostly programmes without EAN data in the centre files (e.g. B.28, B.30, B.57 – botulinum toxin).</li>
+    <li>Where IV.3.2 shows patients in a voivodeship but the centre data has no records (e.g. a drug with no records in the centre files), patients are assigned to centres with a 2026 programme contract in proportion to the drug contract value (flag “contract”); without contracts — “unidentified centres” in the voivodeship. About 0.2% of patients (W7).</li>
     <li>“Patients” across all substances = sum over substances (NFZ convention); a patient on a combination is counted under each substance.</li>
    </ul>
    <h3>Patients per quarter</h3>

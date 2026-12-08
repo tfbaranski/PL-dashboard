@@ -12,56 +12,46 @@ def norm(s):
     s = re.sub(r'[^A-Z0-9 ]', ' ', s.replace('+', ' ').replace(',', ' '))
     return ' '.join(sorted(s.split()))
 
-# ---------- raport „Programy lekowe” (stan na 30.11.2026) ----------
-PLF = sorted(glob.glob(D + 'program_lekowy_*.xlsm'))[-1]  # najnowszy raport „Programy lekowe” (nazwa: program_lekowy_RRRR-MM-DD[_RRRR].xlsm)
-CYEAR = re.findall(r'_(20\d\d)\.xlsm$', PLF)[0] if re.search(r'_(20\d\d)\.xlsm$', PLF) else PLF.split('program_lekowy_')[1][:4]
-print('raport:', os.path.basename(PLF), 'rok umów', CYEAR)
-wb = openpyxl.load_workbook(PLF, read_only=True, data_only=True)
-def rows(name, hdr):
-    out = []; h = None
-    for r in wb[name].iter_rows(values_only=True):
-        r = list(r)
-        while r and r[0] is None and h is None and len(r) > 1 and r[1] != hdr and any(r): r = r[1:]
-        if h is None:
-            rr = [x for x in r]
-            if hdr in rr:
-                i = rr.index(hdr); h = rr[i:]; off = i
+# ---------- zarządzenie Prezesa NFZ 75/2026/DGL (BAW): zał. 4 – ICD-10 programów, zał. 1m – katalog leków (GTIN -> kod substancji) ----------
+import csv, docx
+Z = D + 'nfz_zarz/'
+def icd_list(t):
+    t = str(t).upper().replace('W TYM:', ',').replace('W CAŁOŚCI', '').replace('I/LUB', ',').replace(';', ',')
+    out = []
+    for part in t.split(','):
+        part = part.strip().replace(' ', '')
+        part = re.sub(r'^([A-Z])\.', r'\1', part)
+        m = re.match(r'^([A-Z])(\d{2})(?:\.(\d))?-([A-Z])?(\d{2})(?:\.(\d))?$', part)
+        if m:  # zakres, np. Q20-Q24 lub J67.0-J67.9
+            L_, a, a1, _, b, b1 = m.groups()
+            if a1 is not None and b1 is not None and a == b:
+                out += [f'{L_}{a}.{i}' for i in range(int(a1), int(b1) + 1)]
+            else:
+                out += [f'{L_}{i:02d}' for i in range(int(a), int(b) + 1)]
             continue
-        r = r[off:]
-        if any(v is not None for v in r): out.append(dict(zip(h, r)))
-    return out
-subst = rows('Substancje Czynne', 'Substancja czynna')
-leki = rows('Leki', 'Nazwa handlowa')
-progs = rows('Programy Lekowe', 'Pełna nazwa programu lekowego')
-kontr = rows('Kontrakty', 'Oddział wojewódzki')
-print('raport:', len(subst), len(leki), len(progs), len(kontr))
-icd_by_prog = {}
-for s in subst:
-    for c in re.split(r'[;,]', str(s['ICD-10'] or '')):
-        c = c.strip()
-        if c: icd_by_prog.setdefault(s['Nr załącznika'], set()).add(c)
-progs_by_ean = {str(l['EAN']).strip().lstrip('0').rjust(13, '0') if len(str(l['EAN']).strip()) > 13 else str(l['EAN']).strip():
-                [x.strip() for x in str(l['Załączniki']).split(',') if x.strip()] for l in leki}
-prog_names = {}
-for p in progs:
-    m = re.match(r'(B\.[\dA-Z\.]+?\.)\s+(.*)', str(p['Pełna nazwa programu lekowego']))
-    if m: prog_names[m.group(1)] = m.group(2)
-subst_progs = {}
-for s in subst: subst_progs.setdefault(str(s['Substancja czynna']).lower(), set()).add(s['Nr załącznika'])
-CODES = sorted(set(prog_names) | set(icd_by_prog), key=lambda c: [int(x) if x.isdigit() else x for x in re.findall(r'\d+|[A-Z]+', c[2:])])
-json.dump({'icd_by_prog': {k: sorted(v) for k, v in icd_by_prog.items()}, 'progs_by_ean': progs_by_ean, 'prog_names': prog_names,
-           'subst_progs': {k: sorted(v) for k, v in subst_progs.items()}, 'progs': progs}, open(W + 'meta.json', 'w'), ensure_ascii=False, default=str)
-cat = {str(l['EAN']).strip(): str(l.get('format_category') or '') for l in leki}
-ean_info = {str(l['EAN']).strip(): l for l in leki}
+        if re.match(r'^[A-Z]\d{2}(\.\d{1,2})?$', part): out.append(part)
+    return sorted(set(out))
+icd_by_prog = {r['program']: icd_list(r['icd10']) for r in csv.DictReader(open(Z + 'zal4_wykaz_programow_ICD10.tsv', encoding='utf-8'), delimiter='\t')}
+icd_by_prog = {k: v for k, v in icd_by_prog.items() if v}
+GT = {}  # GTIN -> (kod substancji, nazwa łacińska)
+_t = docx.Document(Z + 'zal1m_katalog_lekow.docx').tables[0]; _cur = None
+for _r in _t.rows[3:]:
+    c = [x.text.strip() for x in _r.cells]
+    if re.match(r'5\.08\.0\d\.\d{7}', c[1]): _cur = (c[1], re.sub(r'\d+$', '', c[2]).strip())
+    for g in re.findall(r'\d{13,14}', c[7]): GT[re.sub(r'^0(?=\d{13}$)', '', g)] = _cur
+print('zał. 4: programy z ICD-10', len(icd_by_prog), '| zał. 1m: GTIN', len(GT))
 
-# ---------- kontrakty (arkusz Kontrakty, ten sam raport) ----------
+# ---------- umowy: API „Umowy NFZ” (repozytorium nfz-kontrakty-pl, data/kontrakty.json) ----------
+KJ = json.load(open(D + 'kontrakty.json', encoding='utf-8'))
+CYEAR = str(KJ['meta'].get('year', 2026))
 out = []
-for d in kontr:
-    if not d.get('Oddział wojewódzki'): continue
+for d in KJ['rows']:
     out.append({'year': CYEAR, 'ow': d['Oddział wojewódzki'], 'prov': str(d['Identyfikator świadczeniodawcy']), 'name': d['Nazwa świadczeniodawcy'],
                 'city': d['Miasto'], 'street': d['Ulica'], 'zip': d['Kod pocztowy'], 'prog': d['Numer załącznika'], 'kind': d['Rodzaj'],
-                'total': d['Sumaryczna kwota kontraktu'], 'months': [d.get(i) for i in range(1, 13)], 'updated': ''})
+                'total': d['Sumaryczna kwota kontraktu'], 'months': [d.get(str(i)) for i in range(1, 13)], 'updated': d.get('date_updated', '')})
 json.dump(out, open(W + 'contracts.json', 'w'), ensure_ascii=False, default=str)
+print('umowy (API NFZ):', len(out), 'wierszy, stan', KJ['meta'].get('generated'))
+CODES = sorted(set(icd_by_prog) | {r['prog'] for r in out if r['prog']}, key=lambda c: [int(x) if x.isdigit() else x for x in re.findall(r'\d+|[A-Z]+', c[2:])])
 
 # ---------- IV.3.2 (jednostki i osoby) ----------
 L = pd.read_pickle(D + 'long.pkl') if os.path.exists(D + 'long.pkl') else pd.concat([pd.read_excel(f) for f in sorted(glob.glob(D + 'long/*.xlsx'))])
@@ -116,44 +106,45 @@ def prog_share(e):
     for p in split_per:
         v = REF[p].get(e)
         if v and v[0] + v[1] > 0: return v[0] / (v[0] + v[1])
-    return 1.0 if e in SUB_LAT else (0.0 if 'C' in cat.get(e, '') and 'B' not in cat.get(e, '') else 1.0)
+    return 1.0
 for p in PER:
     if p in REF and p not in split_per:
         for e, v in REF[p].items():
             s = prog_share(e); tot = v[0]; v[0] = tot * s; v[1] = tot * (1 - s)
 json.dump({'per': list(REF), 'ref': {p: {e: v[0] for e, v in d.items() if v[0] > 0} for p, d in REF.items()}, 'sub_lat': SUB_LAT}, open(W + 'refund.json', 'w'))
 
-# ---------- EAN -> świadczenie (substancja) w programie ----------
+# ---------- EAN -> świadczenie w programie: zał. 1m (GTIN -> kod substancji), dla EAN spoza bieżącego katalogu nazwa substancji z komunikatów DGL ----------
+CHEM = {e for p_, d_ in REF.items() for e, v in d_.items() if v[1] > 0}
+PROGREF = {e for p_, d_ in REF.items() for e, v in d_.items() if v[0] > 0}
 def svc_sub(name): return norm(str(name).split(' - ')[0])
 def fuzzy(a, b):
     a = a.replace('Y', 'I').replace('K', 'C'); b = b.replace('Y', 'I').replace('K', 'C')
     return a[:7] == b[:7]
-unmatched = []
+all_eans = set(GT) | set(SUB_LAT)
 for code, v in real.items():
     subs = {sv: svc_sub(x['name']) for sv, x in v['services'].items() if x['type'] == 'substancje'}
     if not subs: continue
-    eans = [e for e, ps in progs_by_ean.items() if code in ps]
-    for e in eans:
-        lat = SUB_LAT.get(e); info = ean_info.get(e, {})
-        cand = []
-        if lat:
-            n = norm(lat); cand = [sv for sv, s in subs.items() if s == n] or [sv for sv, s in subs.items() if fuzzy(s, n)]
-        if not cand:
-            n = norm(info.get('Substancja czynna', '')); cand = [sv for sv, s in subs.items() if fuzzy(s, n)]
-        if not cand: unmatched.append((code, e, lat or info.get('Substancja czynna'))); continue
-        if len(cand) > 1:  # kilka kodów tej samej substancji: droga podania / ostatnie użycie
-            op = str(info.get('Opakowanie', '')).lower()
-            sc = [sv for sv in cand if ' - SC - ' in v['services'][sv]['name']]
-            if sc and ('podsk' in op or 'wstrzykiwacz' in op or 'ampułko' in op): cand = sc
-            else:
-                cand.sort(key=lambda sv: -float((v['patients'].get(sv + '|17') or {'persons': [0]})['persons'][-1] or 0))
-        real[code]['eans'].append({'svc': cand[0], 'subst': lat or info.get('Substancja czynna'), 'name': str(info.get('Nazwa handlowa', '')),
-                                   'dose': str(info.get('Opakowanie', '')), 'pack': '', 'ean': e, 'cat': cat.get(e, ''), 'inn_en': str(info.get('Substancja czynna') or '')})
+    for e in all_eans:
+        if e in GT:
+            sv = GT[e][0]; lat = GT[e][1]
+            if sv not in subs: continue
+        else:
+            lat = SUB_LAT[e]; n = norm(lat)
+            cand = [sv for sv, s_ in subs.items() if s_ == n] or [sv for sv, s_ in subs.items() if fuzzy(s_, n)]
+            if not cand: continue
+            sv = cand[0]
+        catc = ('B' if e in PROGREF or e in GT else '') + ('C' if e in CHEM else '')
+        real[code]['eans'].append({'svc': sv, 'subst': lat, 'name': '', 'dose': '', 'pack': '', 'ean': e, 'cat': catc})
 for v in real.values():
     chem = {e['svc'] for e in v['eans'] if 'C' in e['cat']}
     for e in v['eans']:
         if e['svc'] in chem and 'C' not in e['cat']: e['cat'] += 'C'
-print('EAN bez dopasowania:', len(unmatched), unmatched[:15])
+progs_by_ean = {}
+for code, v in real.items():
+    for e in v['eans']: progs_by_ean.setdefault(e['ean'], []).append(code)
+prog_names = {c: re.sub(r'^(PROGRAM LEKOWY|LEKI W PROGRAMIE LEKOWYM|SUBSTANCJE CZYNNE W PROGRAMIE LEKOWYM)\s*-\s*(TLI\s*-\s*|TLK\s*-\s*)?', '', v['names'][0]) for c, v in real.items() if v['names']}
+json.dump({'icd_by_prog': icd_by_prog, 'progs_by_ean': progs_by_ean, 'prog_names': prog_names, 'subst_progs': {}},
+          open(W + 'meta.json', 'w'), ensure_ascii=False, default=str)
 
 # scalanie kodów tej samej substancji (osoby = max, jednostki = suma)
 for v in real.values():
