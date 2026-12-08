@@ -272,7 +272,7 @@ function renderPatients(qg){
   const defs = seriesDefs();
   const series = defs.map(d=>({name:d.name,color:d.color,values:qg.map(row=>d.idx.reduce((a,i)=>a+row[i],0))}));
   barChart($('#c-pat'), {minMax:4, labels:QL, ticks:QT, series, fmt:fmtN, aria:'Pacjenci w kwartałach',
-    tipNote: i => isL() ? 'Kalibracja: suma kwartałów do liczby pacjentów NFZ w I półroczu 2026 (raport „Programy lekowe”) — brak pliku realizacji.' : (i<3 ? 'Kwartał brzegowy – wyznaczony z jednego okna 4-kwartalnego (niższa precyzja). ' : '') + (isR() ? 'RDTL: dane surowe, bez kalibracji.' : 'Skalibrowane do realizacji NFZ.')});
+    tipNote: i => isL() ? 'Kalibracja: suma kwartałów do liczby pacjentów NFZ w I półroczu 2026 (raport „Programy lekowe”) — brak danych IV.3.2.' : (i<3 ? 'Kwartał brzegowy – wyznaczony z jednego okna 4-kwartalnego (niższa precyzja). ' : '') + (isR() ? 'RDTL: dane surowe, bez kalibracji.' : 'Skalibrowane do realizacji NFZ.')});
   legend($('#l-pat'), series.length>1 ? series.filter(s=>s.values.some(v=>v>0)).map(s=>({name:s.name,color:s.color})) : []);
 }
 function renderDelta(qg){
@@ -316,13 +316,12 @@ function renderSpend(sg){
     ['2025','2026'].forEach(y=>{ for(let m=0;m<12;m++){ lbl.push(MON[m]+' '+y); tk.push(m%3===0?MON[m]+' '+y.slice(2):''); let a=0,b=0;
       D.centres.forEach((c,ci)=>{ if(!centreInScope(ci)) return; const x=c.conm&&c.conm[P().code]; if(x&&x[y]){ a+=x[y].d[m]||0; b+=x[y].p[m]||0; } }); d.push(a); pr.push(b); } });
     barChart($('#c-spend'), {labels:lbl, ticks:tk, series:[{name:'Umowy – leki',color:css('--s1'),values:d},{name:'Umowy – procedury',color:css('--s3'),values:pr}], fmt:fmtPLN, fmtAxis:v=>fmtPLN(v).replace('PLN ','').replace(' zł',''), aria:'Miesięczna wartość umów NFZ'});
-    $('#spend-sub').textContent = 'Miesięczne wartości umów NFZ ośrodków na program (leki i procedury), 2025–2026 · brak pliku realizacji programu, więc brak półrocznych kwot refundacji';
+    $('#spend-sub').textContent = 'Miesięczne wartości umów NFZ ośrodków na program (leki i procedury), 2025–2026 · brak danych IV.3.2 programu, więc brak półrocznych kwot refundacji';
     legend($('#l-spend'), [{name:'Umowy – leki',color:css('--s1')},{name:'Umowy – procedury',color:css('--s3')}]); return;
   }
   if (isR()){
-    const [a,b]=rdtlCon();
-    barChart($('#c-spend'), {labels:['2025','2026'], series:[{name:'Umowy RDTL',color:css('--s7'),values:[a,b]}], fmt:fmtPLN, fmtAxis:v=>fmtPLN(v).replace(' zł',''), height:240, aria:'Wartość umów RDTL'});
-    $('#spend-sub').textContent = 'Pacjenci RDTL są finansowani poza budżetem programów lekowych — nie wliczono ich do kalibracji ani wydatków programów. Pokazano roczną wartość umów RDTL ośrodków w wybranym zakresie (wszystkie leki RDTL, nie tylko te substancje).';
+    $('#c-spend').innerHTML='<div class="muted" style="padding:24px 0">Brak danych o umowach RDTL w źródłach NFZ użytych w dashboardzie.</div>';
+    $('#spend-sub').textContent = 'Pacjenci RDTL są finansowani poza budżetem programów lekowych — nie wliczono ich do kalibracji ani wydatków programów.';
     $('#l-spend').innerHTML=''; return;
   }
   if (lv==='pl'||lv==='ow'){
@@ -420,7 +419,7 @@ function renderTable(){
   const tot=arr.reduce((a,o)=>a+o.v,0);
   const th=(k,t,n)=>`<th class="${n?'n':''} sortable ${S.sort.k===k?'s'+S.sort.d:''}" data-k="${k}">${t}</th>`;
   const sgn=v=>(v>=0?'+':'−')+fmtN(Math.abs(v));
-  $('#t-centres').innerHTML = `<table><thead><tr><th>#</th>${th('name','Ośrodek')}${th('city','Miasto')}${th('w','Pacjenci',1)}<th class="n">Udział</th>${th('p','Zmiana kw/kw',1)}${th('ch','r/r',1)}${th('sp','Wydatki 12 mies. (szac.)',1)}${th('con',isR()?'Umowa RDTL 2026':'Umowa 2026',1)}<th class="n" title="Surowa liczba z zestawienia ICD-10×EAN dla okna 4 kwartałów kończącego się w wybranym kwartale (przed kalibracją)">Surowe*</th></tr></thead><tbody>${
+  $('#t-centres').innerHTML = `<table><thead><tr><th>#</th>${th('name','Ośrodek')}${th('city','Miasto')}${th('w','Pacjenci',1)}<th class="n">Udział</th>${th('p','Zmiana kw/kw',1)}${th('ch','r/r',1)}${th('sp','Wydatki 12 mies. (szac.)',1)}${th('con',isR()?'Umowa 2026':'Umowa 2026 – leki',1)}<th class="n" title="Surowa liczba z zestawienia ICD-10×EAN dla okna 4 kwartałów kończącego się w wybranym kwartale (przed kalibracją)">Surowe*</th></tr></thead><tbody>${
     arr.map((o,i)=>{ const c=D.centres[o.ci];
       return `<tr data-ci="${o.ci}" class="${o.ci===S.centre?'sel':''}"><td class="muted">${i+1}</td><td>${esc(shortName(c.name))}${o.kk?' <span class="flag" title="Przypisanie wg wartości umowy">umowa</span>':''}</td><td>${esc(c.city)}</td><td class="n">${fmtN(o.v)}</td><td class="n">${tot?nf1.format(o.v/tot*100)+'%':''}</td><td class="n">${o.pq==null?'–':sgn(o.v-o.pq)}</td><td class="n">${o.py>0.5?((o.v/o.py-1)*100>=0?'+':'')+nf1.format((o.v/o.py-1)*100)+'%':'–'}</td><td class="n">${isR()||o.sp==null?'–':fmtPLN(o.sp)}</td><td class="n">${conVal(o.ci)?fmtPLN(conVal(o.ci)):'<span class="muted">brak</span>'}</td><td class="n muted">${w>=0?fmtN(o.raw):'–'}</td></tr>`; }).join('')
   }</tbody></table>`;
@@ -437,7 +436,7 @@ function renderQA(){
   const lbl={'2024':'rok 2024','2025':'rok 2025','2024H1':'I półr. 2024','2025H1':'I półr. 2025','2026H1':'I półr. 2026'};
   $('#qa-q').innerHTML = qc ? `<table class="qt" style="max-width:560px"><thead><tr><th>Okres (realizacja NFZ)</th><th class="n">Pacjenci NFZ</th><th class="n">Z kwartałów</th><th class="n">Różnica</th></tr></thead><tbody>${
     ['2024H1','2024','2025H1','2025','2026H1'].map(k=>qc.find(x=>x[0]===k)).filter(Boolean).map(([k,r,m])=>`<tr><td>${lbl[k]}</td><td class="n">${fmtN(r)}</td><td class="n">${fmtN(m)}</td><td class="n">${r?((m/r-1)*100>=0?'+':'')+nf1.format((m/r-1)*100)+'%':'–'}</td></tr>`).join('')}</tbody></table>` : '';
-  if (q && q.limited){ $('#qa-prog').innerHTML = `<b>${esc(P().code)}</b>: kalibracja ograniczona — brak pliku „Realizacja programów lekowych”. Dane ośrodków (ICD-10×EAN, maks. po EAN, „<5” = 1,5) dopasowano do liczby pacjentów w programie w I półroczu 2026 z raportu NFZ „Programy lekowe” (${fmtN(q.h1)}). Relacja okna 12-mies. do półrocza: ${nf1.format(q.e_raw)} (przyjęto ${nf1.format(q.e)}, współczynnik skalowania ${nf1.format(q.k)}). ${q.n_centres} ośrodków z pacjentami. Brak podziału na województwa i lata w danych NFZ — rozkład regionalny pochodzi wyłącznie z zestawień ośrodków. Wydatki: refundacja EAN (IX 2025–VIII 2026, wszystkie programy) × udział programu w pacjentach EAN.`; return; }
+  if (q && q.limited){ $('#qa-prog').innerHTML = `<b>${esc(P().code)}</b>: kalibracja ograniczona — brak danych programu w tabelach IV.3.2. Dane ośrodków (ICD-10×EAN, maks. po EAN, „<5” = 1,5) dopasowano do liczby pacjentów w programie w I półroczu 2026 z raportu NFZ „Programy lekowe” (${fmtN(q.h1)}). Relacja okna 12-mies. do półrocza: ${nf1.format(q.e_raw)} (przyjęto ${nf1.format(q.e)}, współczynnik skalowania ${nf1.format(q.k)}). ${q.n_centres} ośrodków z pacjentami. Brak podziału na województwa i lata w danych NFZ — rozkład regionalny pochodzi wyłącznie z zestawień ośrodków. Wydatki: refundacja EAN (IX 2025–VIII 2026, wszystkie programy) × udział programu w pacjentach EAN.`; return; }
   if (!q){ $('#qa-prog').innerHTML = `<b>RDTL / poza zakresem</b>: wiersze zestawień ICD-10×EAN, w których kod ICD-10 nie pasuje do żadnego programu lekowego, w którym refundowany jest dany EAN (inne nowotwory pierwotne, kody nienowotworowe; Z51.x i przerzuty C77–C79 dzielone proporcjonalnie do pewnych rozpoznań ośrodka). Liczby surowe — bez kalibracji i bez przypisanych wydatków programów.`; return; }
   $('#qa-prog').innerHTML = `<b>${esc(P().code)}</b>: ${q.n_centres} ośrodków z pacjentami · mediana współczynnika kalibracji ${nf1.format(q.scale_med)} (10–90 percentyl: ${nf1.format(q.scale_p10)}–${nf1.format(q.scale_p90)}) · udział pacjentów przypisanych wg umowy: ${nf1.format(q.share_contract*100)}% · źródło: ${esc(P().file)}`;
 }
@@ -446,7 +445,7 @@ function render(){
   renderFilters();
   const sg=spendWinGrid(), qg=qGrid();
   $('#scope').textContent = `${P().code} ${P().name} · ICD-10: ${P().icd} · ${scopeLabel()}${S.sub>=0?' · '+P().subs[S.sub].inn:''}`;
-  $('#pat-sub').textContent = isL() ? 'Pacjenci na terapii w kwartale — dane ośrodków (ICD-10×EAN) dopasowane do liczby pacjentów NFZ w I półroczu 2026; bez pliku realizacji (brak kalibracji wg województw i lat)' : isR() ? 'Pacjenci z kodami ICD-10 spoza zakresu programów danego leku na terapii w kwartale; z surowych okien ICD-10×EAN (bez kalibracji)' : 'Pacjenci na terapii w danym kwartale — skalibrowani do realizacji NFZ (lata i I półrocza), zmiany kw/kw z różnic okien 4-kwartalnych';
+  $('#pat-sub').textContent = isL() ? 'Pacjenci na terapii w kwartale — dane ośrodków (ICD-10×EAN) dopasowane do liczby pacjentów NFZ w I półroczu 2026; bez danych IV.3.2 (brak kalibracji wg województw i lat)' : isR() ? 'Pacjenci z kodami ICD-10 spoza zakresu programów danego leku na terapii w kwartale; z surowych okien ICD-10×EAN (bez kalibracji)' : 'Pacjenci na terapii w danym kwartale — skalibrowani do realizacji NFZ (lata i I półrocza), zmiany kw/kw z różnic okien 4-kwartalnych';
   renderKPI(qg,sg); renderPatients(qg); renderDelta(qg); renderQTable(qg); renderSpend(sg); renderProducts(qg,sg); renderMap(); renderTable(); renderQA();
 }
 bind(); render();

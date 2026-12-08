@@ -272,7 +272,7 @@ function renderPatients(qg){
   const defs = seriesDefs();
   const series = defs.map(d=>({name:d.name,color:d.color,values:qg.map(row=>d.idx.reduce((a,i)=>a+row[i],0))}));
   barChart($('#c-pat'), {minMax:4, labels:QL, ticks:QT, series, fmt:fmtN, aria:'Patients by quarter',
-    tipNote: i => isL() ? 'Calibration: quarters matched to NFZ patients in H1 2026 (“Drug programmes” report) — no realisation file.' : (i<3 ? 'Edge quarter – derived from a single 4-quarter window (lower precision). ' : '') + (isR() ? 'RDTL: raw data, not calibrated.' : 'Calibrated to NFZ programme data.')});
+    tipNote: i => isL() ? 'Calibration: quarters matched to NFZ patients in H1 2026 (“Drug programmes” report) — no IV.3.2 data.' : (i<3 ? 'Edge quarter – derived from a single 4-quarter window (lower precision). ' : '') + (isR() ? 'RDTL: raw data, not calibrated.' : 'Calibrated to NFZ programme data.')});
   legend($('#l-pat'), series.length>1 ? series.filter(s=>s.values.some(v=>v>0)).map(s=>({name:s.name,color:s.color})) : []);
 }
 function renderDelta(qg){
@@ -316,13 +316,12 @@ function renderSpend(sg){
     ['2025','2026'].forEach(y=>{ for(let m=0;m<12;m++){ lbl.push(MON[m]+' '+y); tk.push(m%3===0?MON[m]+' '+y.slice(2):''); let a=0,b=0;
       D.centres.forEach((c,ci)=>{ if(!centreInScope(ci)) return; const x=c.conm&&c.conm[P().code]; if(x&&x[y]){ a+=x[y].d[m]||0; b+=x[y].p[m]||0; } }); d.push(a); pr.push(b); } });
     barChart($('#c-spend'), {labels:lbl, ticks:tk, series:[{name:'Contracts – drugs',color:css('--s1'),values:d},{name:'Contracts – procedures',color:css('--s3'),values:pr}], fmt:fmtPLN, fmtAxis:v=>fmtPLN(v).replace('PLN ','').replace(' zł',''), aria:'Monthly NFZ contract value'});
-    $('#spend-sub').textContent = 'Monthly NFZ contract values of centres for the programme (drugs and procedures), 2025–2026 · no programme realisation file, so no half-yearly reimbursement amounts';
+    $('#spend-sub').textContent = 'Monthly NFZ contract values of centres for the programme (drugs and procedures), 2025–2026 · no programme IV.3.2 data, so no half-yearly reimbursement amounts';
     legend($('#l-spend'), [{name:'Contracts – drugs',color:css('--s1')},{name:'Contracts – procedures',color:css('--s3')}]); return;
   }
   if (isR()){
-    const [a,b]=rdtlCon();
-    barChart($('#c-spend'), {labels:['2025','2026'], series:[{name:'RDTL contracts',color:css('--s7'),values:[a,b]}], fmt:fmtPLN, fmtAxis:v=>fmtPLN(v).replace('PLN ',''), height:240, aria:'RDTL contract value'});
-    $('#spend-sub').textContent = 'RDTL patients are funded outside the drug-programme budget — they are excluded from calibration and programme spending. Shown: annual value of RDTL contracts of centres in the selected scope (all RDTL drugs, not only these substances).';
+    $('#c-spend').innerHTML='<div class="muted" style="padding:24px 0">No RDTL contract data in the NFZ sources used by this dashboard.</div>';
+    $('#spend-sub').textContent = 'RDTL patients are funded outside the drug-programme budget — they are excluded from calibration and programme spending.';
     $('#l-spend').innerHTML=''; return;
   }
   if (lv==='pl'||lv==='ow'){
@@ -420,7 +419,7 @@ function renderTable(){
   const tot=arr.reduce((a,o)=>a+o.v,0);
   const th=(k,t,n)=>`<th class="${n?'n':''} sortable ${S.sort.k===k?'s'+S.sort.d:''}" data-k="${k}">${t}</th>`;
   const sgn=v=>(v>=0?'+':'−')+fmtN(Math.abs(v));
-  $('#t-centres').innerHTML = `<table><thead><tr><th>#</th>${th('name','Centre')}${th('city','City')}${th('w','Patients',1)}<th class="n">Share</th>${th('p','Change QoQ',1)}${th('ch','YoY',1)}${th('sp','Spending 12 m (est.)',1)}${th('con',isR()?'RDTL contract 2026':'Contract 2026',1)}<th class="n" title="Raw count from the ICD-10×EAN report for the 4-quarter window ending in the selected quarter (before calibration)">Raw*</th></tr></thead><tbody>${
+  $('#t-centres').innerHTML = `<table><thead><tr><th>#</th>${th('name','Centre')}${th('city','City')}${th('w','Patients',1)}<th class="n">Share</th>${th('p','Change QoQ',1)}${th('ch','YoY',1)}${th('sp','Spending 12 m (est.)',1)}${th('con',isR()?'Contract 2026':'Contract 2026 – drugs',1)}<th class="n" title="Raw count from the ICD-10×EAN report for the 4-quarter window ending in the selected quarter (before calibration)">Raw*</th></tr></thead><tbody>${
     arr.map((o,i)=>{ const c=D.centres[o.ci];
       return `<tr data-ci="${o.ci}" class="${o.ci===S.centre?'sel':''}"><td class="muted">${i+1}</td><td>${esc(shortName(c.name))}${o.kk?' <span class="flag" title="Allocated by contract value">contract</span>':''}</td><td>${esc(c.city)}</td><td class="n">${fmtN(o.v)}</td><td class="n">${tot?nf1.format(o.v/tot*100)+'%':''}</td><td class="n">${o.pq==null?'–':sgn(o.v-o.pq)}</td><td class="n">${o.py>0.5?((o.v/o.py-1)*100>=0?'+':'')+nf1.format((o.v/o.py-1)*100)+'%':'–'}</td><td class="n">${isR()||o.sp==null?'–':fmtPLN(o.sp)}</td><td class="n">${conVal(o.ci)?fmtPLN(conVal(o.ci)):'<span class="muted">none</span>'}</td><td class="n muted">${w>=0?fmtN(o.raw):'–'}</td></tr>`; }).join('')
   }</tbody></table>`;
@@ -446,7 +445,7 @@ function render(){
   renderFilters();
   const sg=spendWinGrid(), qg=qGrid();
   $('#scope').textContent = `${P().code} ${P().name} · ICD-10: ${P().icd} · ${scopeLabel()}${S.sub>=0?' · '+P().subs[S.sub].inn:''}`;
-  $('#pat-sub').textContent = isL() ? 'Patients on therapy in the quarter — centre data (ICD-10×EAN) matched to NFZ patients in H1 2026; no realisation file (no calibration by voivodeship and year)' : isR() ? 'Patients on therapy in the quarter with ICD-10 codes outside the scope of the drug\'s programmes; from raw ICD-10×EAN windows (not calibrated)' : 'Patients on therapy in the quarter — calibrated to NFZ programme data (full years and H1), QoQ changes from differences between 4-quarter windows';
+  $('#pat-sub').textContent = isL() ? 'Patients on therapy in the quarter — centre data (ICD-10×EAN) matched to NFZ patients in H1 2026; no IV.3.2 data (no calibration by voivodeship and year)' : isR() ? 'Patients on therapy in the quarter with ICD-10 codes outside the scope of the drug\'s programmes; from raw ICD-10×EAN windows (not calibrated)' : 'Patients on therapy in the quarter — calibrated to NFZ programme data (full years and H1), QoQ changes from differences between 4-quarter windows';
   renderKPI(qg,sg); renderPatients(qg); renderDelta(qg); renderQTable(qg); renderSpend(sg); renderProducts(qg,sg); renderMap(); renderTable(); renderQA();
 }
 bind(); render();
