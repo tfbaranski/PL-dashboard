@@ -397,7 +397,7 @@ txt = [
     ('Źródła (NFZ)', 's'),
     ('• Realizacja programów lekowych (pliki B.6, B.44, B.59, B.75, B.88, B.101, B.125, B.128, B.129, B.156, B.157, B.159, B.162, B.163.FM, B.169, B.170, B.54, B.12.FM): liczba osób i jednostki wg substancji, województwa, półrocza i roku; kwota refundacji wg EAN.', ''),
     ('• Liczba pacjentów z danym rozpoznaniem ICD-10, u których zastosowano lek o danym kodzie EAN (Otwarte Dane NFZ): 7 kroczących okien 4-kwartalnych, 2024 … III kw. 2025–II kw. 2026; wartości 1–4 utajnione jako „<5”.', ''),
-    ('• Raport „Programy lekowe” NFZ (11.2025, 11.2026): przypisanie EAN→program, kody ICD-10, umowy ośrodków; umowy RDTL.', ''),
+    ('• Zarządzenie Prezesa NFZ 75/2026/DGL (zał. 4: ICD-10 programów, zał. 1m: GTIN→substancja); umowy z API Umowy NFZ.', ''),
     ('Przypisanie do programów', 's'),
     ('• Wiersz ośrodek×ICD-10×EAN przypisany wg zgodności ICD-10 z programami, w których refundowany jest dany EAN. Z51.x i przerzuty C77–C79 dzielone proporcjonalnie do pewnych rozpoznań ośrodka. Pozostałe kody spoza zakresu → RDTL (bez kalibracji, bez wydatków programowych). Leki z katalogu chemioterapii (np. rytuksymab) z rozpoznaniem onkologicznym → chemioterapia (pominięte).', ''),
     ('• Pacjent ośrodka dla substancji = maksimum po kodach EAN; „<5” = 1,5 (najlepsza zgodność z realizacją na poziomie województw).', ''),
