@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFZ drug programmes – patients and spending</title>
+<style>
+:root{color-scheme:light;
+ --page:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--axis:#c3c2b7;--ring:rgba(11,11,11,.10);
+ --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--s6:#008300;--s7:#6250d6;--s8:#e34948;--other:#b4b2ab;
+ --up:#006300;--down:#d03b3b;--land:#f0efec;--sel:#eb6834;--wash:rgba(42,120,214,.07)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+ --page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);
+ --s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#008300;--s7:#9085e9;--s8:#e66767;--other:#5d5c58;
+ --up:#0ca30c;--down:#e66767;--land:#242422;--sel:#d95926;--wash:rgba(57,135,229,.12)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:20px 24px 8px;max-width:1400px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px;font-weight:650}
+.sub{color:var(--ink2);font-size:13px}
+.filters{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--ring)}
+.frow{max-width:1400px;margin:0 auto;padding:10px 24px;display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.f{display:flex;flex-direction:column;gap:3px;min-width:150px;flex:1}
+.f.wide{flex:2;min-width:240px}
+.f label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+select,button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:7px 9px;max-width:100%}
+button{cursor:pointer}
+button:hover{background:var(--wash)}
+main{max-width:1400px;margin:0 auto;padding:14px 24px 40px}
+#scope{font-size:13px;color:var(--ink2);margin:2px 0 12px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.tile,.card{background:var(--surface);border:1px solid var(--ring);border-radius:12px}
+.tile{padding:12px 14px}
+.tl{font-size:12px;color:var(--ink2)}
+.tv{font-size:28px;font-weight:600;margin:2px 0}
+.ts{font-size:12px;color:var(--muted)}
+.na{color:var(--muted);font-size:20px}
+.delta.up{color:var(--up)}.delta.down{color:var(--down)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.card{padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0;font-weight:620}
+.card .cs{font-size:12px;color:var(--muted);margin:2px 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink2);margin-top:6px}
+.lg{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.sw.ln{height:0;width:16px;border-top:2px solid;border-radius:0;background:none}
+.sw.ln.dash{border-top-style:dashed}
+svg text.tick{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+svg line.grid{stroke:var(--grid);stroke-width:1}
+svg line.axis{stroke:var(--axis);stroke-width:1}
+svg .xhair{stroke:var(--axis);stroke-width:1}
+.empty{padding:40px 10px;text-align:center;color:var(--muted);font-size:13px}
+#map svg{display:block;max-height:560px}
+.pl{fill:var(--land);stroke:var(--axis);stroke-width:1.2;stroke-linejoin:round}
+.owlbl{fill:var(--muted);opacity:.55;font-weight:600;pointer-events:none}
+.owlbl.on{opacity:.9;fill:var(--ink2)}
+.bub{fill:var(--s1);fill-opacity:.72;stroke:var(--surface);cursor:pointer}
+.bub:hover{fill-opacity:1}
+.bub.sel{fill:var(--sel);fill-opacity:.9}
+.bub.dim{fill-opacity:.18}
+.bub.ow{stroke-width:2}
+.bublbl{fill:#fff;font-size:11px;font-weight:600;pointer-events:none}
+.seg{display:inline-flex;border:1px solid var(--ring);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:4px 10px;font-size:12px}
+.seg button.on{background:var(--s1);color:#fff}
+.seg{flex:none}
+.grid2.mt{grid-template-columns:1fr 1.35fr}
+#t-centres td:nth-child(2){min-width:260px}
+#t-centres td:nth-child(3){white-space:nowrap}
+.chead{display:flex;justify-content:space-between;gap:10px;align-items:start}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:600;color:var(--ink2);text-align:left;border-bottom:1px solid var(--axis);padding:6px 8px;white-space:nowrap;font-size:12px}
+td{padding:6px 8px;border-bottom:1px solid var(--grid)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--wash)}
+tr.sel{background:var(--wash);box-shadow:inset 3px 0 0 var(--sel)}
+tfoot td{font-weight:600;border-top:1px solid var(--axis)}
+th.sortable{cursor:pointer}
+th.s1::after{content:" ▲"}th.s-1::after{content:" ▼"}
+.muted{color:var(--muted)}
+.dlt{font-size:11px}.dlt.up{color:var(--up)}.dlt.down{color:var(--down)}
+th.qsel{color:var(--ink);box-shadow:inset 0 -2px 0 var(--s1)}
+table.qt td,table.qt th{padding:5px 7px}
+.flag{font-size:10px;border:1px solid var(--axis);border-radius:4px;padding:0 4px;color:var(--ink2)}
+.scroll{max-height:520px;overflow:auto}
+#tip{position:fixed;z-index:20;background:var(--surface);border:1px solid var(--ring);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.15);padding:8px 10px;font-size:12px;max-width:340px;pointer-events:none}
+.tt-h{font-weight:600;margin-bottom:4px}
+.tt-r{display:grid;grid-template-columns:16px 1fr auto;gap:6px;align-items:center;padding:1px 0}
+.tt-r b{font-variant-numeric:tabular-nums;font-weight:600}
+.tt-t{border-top:1px solid var(--grid);margin-top:3px;padding-top:3px}
+.tt-n{color:var(--muted);margin-top:3px}
+details.card{margin-top:14px}
+details summary{cursor:pointer;font-weight:620;font-size:15px}
+.meth{font-size:13px;color:var(--ink2);max-width:1000px}
+.meth h3{font-size:13px;color:var(--ink);margin:14px 0 4px}
+.meth li{margin:3px 0}
+@media (max-width:900px){.kpi{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.tv{font-size:22px}header,main,.frow{padding-left:12px;padding-right:12px}.filters{position:static}}
+</style>
+</head>
+<body>
+<header>
+ <h1>NFZ drug programmes — patients and payer spending</h1>
+ <div class="sub">Patients on therapy by quarter (Poland → voivodeship → city → centre) and drug reimbursement value. NFZ (Polish National Health Fund) data: IV.3.2 reports, EAN refunds, ICD-10×EAN centre files (status: H1 2026).</div>
+</header>
+<div class="filters"><div class="frow">
+ <div class="f wide"><label for="f-prog">Drug programme</label><select id="f-prog"></select></div>
+ <div class="f wide"><label for="f-sub">Product / substance</label><select id="f-sub"></select></div>
+ <div class="f"><label for="f-ow">Voivodeship</label><select id="f-ow"></select></div>
+ <div class="f"><label for="f-city">City</label><select id="f-city"></select></div>
+ <div class="f wide"><label for="f-centre">Centre</label><select id="f-centre"></select></div>
+ <div class="f"><label for="f-win">Quarter</label><select id="f-win"></select></div>
+ <button id="reset" title="Clear geography and product filters">Clear</button>
+</div></div>
+<main>
+ <div id="scope"></div>
+ <section class="kpi" id="kpi"></section>
+ <div class="grid2">
+  <div class="card"><h2>Patients per quarter</h2><div class="cs" id="pat-sub"></div><div id="c-pat"></div><div class="legend" id="l-pat"></div></div>
+  <div class="card"><h2>Quarter-on-quarter change in patients</h2><div class="cs">Difference in patients on therapy vs the previous quarter · hover for the breakdown by substance</div><div id="c-hist"></div><div class="legend" id="l-hist"></div></div>
+ </div>
+ <div class="card" style="margin-bottom:14px"><h2>Patients by quarter</h2><div class="cs">Patients on therapy in each quarter and QoQ change (below the number) · click a quarter header to select it for the map and tables</div><div class="scroll" id="t-q"></div></div>
+ <div class="grid2">
+  <div class="card"><h2>Payer spending on drugs</h2><div class="cs" id="spend-sub"></div><div id="c-spend"></div><div class="legend" id="l-spend"></div></div>
+  <div class="card"><h2>Product mix</h2><div class="cs">Selected quarter · shares relative to the total of the substances shown · click a row to filter by substance</div><div class="scroll" id="t-prod"></div></div>
+ </div>
+ <div class="grid2 mt">
+  <div class="card"><div class="chead"><div><h2>Map of centres</h2><div class="cs" id="map-sub"></div></div><div class="seg"><button data-map="centres">Centres</button><button data-map="ow">Voivodeships</button></div></div><div id="map"></div></div>
+  <div class="card"><h2>Centres</h2><div class="cs" id="tbl-sub"></div><div class="scroll" id="t-centres"></div><div class="cs">* Raw = count from the NFZ report for the 4-quarter window ending in the selected quarter, before calibration (“&lt;5” = 1.5; maximum across EAN codes).</div></div>
+ </div>
+ <details class="card" open>
+  <summary>Methodology and data quality</summary>
+  <div class="meth">
+   <p id="qa-prog"></p>
+   <h3>Quarterly check against NFZ programme data (selected programme, substances shown)</h3>
+   <div id="qa-q"></div>
+   <h3>Sources (NFZ, folder “Claude / Dane NFZ”)</h3>
+   <ul>
+    <li><b>Table IV.3.2 “Hospital treatment – drug programmes”</b> from NFZ periodic reports (NFZ Council resolutions), H1 2016 – H1 2026: units billed and number of persons for each programme, service (substance) and regional branch. Cumulative data: H2 = year − H1 (units); persons per year and per H1.</li>
+    <li><b>DGL refund statements by EAN</b> (drug programmes and chemotherapy), H1 2016 – H1 2026; final reports used for full years. From 2020 the report separates drug programmes from chemotherapy; before that the programme share per EAN is taken from the nearest period with the split.</li>
+    <li><b>Patients by ICD-10 and EAN at centres</b> (NFZ Open Data): 7 rolling 4-quarter windows (2024 … Q3 2025–Q2 2026), values 1–4 suppressed as “&lt;5”.</li>
+    <li><b>NFZ “Drug programmes” report</b> (as of 30.11.2026): EAN→programme mapping, programme ICD-10 codes, programme names and 2026 centre contracts (“Kontrakty” sheet).</li>
+   </ul>
+   <h3>Scope</h3>
+   <ul>
+    <li>All drug programmes with active substances billed since 2024 (145 programmes + RDTL). New programmes with no report data yet (B.178, B.179) will appear once the next tables are published.</li>
+    <li>B.6 shows PD-1/PD-L1 drugs only (shares relative to their sum). B.12.FM and B.162 also have programme-part views (see below).</li>
+   </ul>
+   <h3>Linking and calibration</h3>
+   <ul>
+    <li>EANs were normalised (14-digit GTIN with leading zero). Each centre×ICD×EAN row is assigned to a programme by matching the ICD-10 code with programmes in which the EAN is reimbursed; with several matching programmes, split by persons in IV.3.2 in the voivodeship and centre contracts. Z51.x and metastasis codes C77–C79 are split in proportion to the centre’s definite diagnoses; other codes → RDTL. Chemotherapy-catalogue drugs with oncological diagnoses outside programmes are treated as chemotherapy (excluded).</li>
+    <li>Centre patients per substance = maximum over EANs, “&lt;5” = 1.5.</li>
+    <li>Calibration target per substance × voivodeship: windows 2024 and 2025 = persons per year from IV.3.2; windows ending in Q2 = H1 × year/H1 ratio; intermediate windows interpolated. Centres in a voivodeship are scaled to sum to the target.</li>
+    <li>Where IV.3.2 shows patients in a voivodeship but the centre data has no records (e.g. EAN missing from the drug list), patients are assigned to centres with a 2026 programme contract in proportion to the drug contract value (flag “contract”); without contracts — “unidentified centres” in the voivodeship. About 7% of patients (W7), mostly programmes without EAN data in the centre files (e.g. B.28, B.30, B.57 – botulinum toxin).</li>
+    <li>“Patients” across all substances = sum over substances (NFZ convention); a patient on a combination is counted under each substance.</li>
+   </ul>
+   <h3>Patients per quarter</h3>
+   <ul>
+    <li>For each substance and voivodeship, 10 quarters (Q1 2024–Q2 2026) are fitted by non-negative least squares to the 4-quarter windows and to persons per year and H1 from IV.3.2 (half-year = (1+r)×quarterly mean, year = (1+3r)×mean, r from the year/H1 ratio). Median deviation from NFZ 0.8%, 95% of cases below 4% (control table above).</li>
+    <li>A centre receives a share of the voivodeship quarter equal to its share in the windows covering that quarter. Q1–Q3 2024 are edge quarters; in launch years the model is less accurate.</li>
+   </ul>
+   <h3>Programme parts</h3>
+   <ul>
+    <li>B.12.FM: I – follicular lymphoma (obinutuzumab, mosunetuzumab), II – large B-cell lymphomas (polatuzumab vedotin, tafasitamab, glofitamab, loncastuximab tesirine, pixantrone), III – MCL (ibrutinib), IV – MZL (zanubrutinib), V – CAR-T. Epcoritamab split by ICD-10 at each centre (C82 → part I, other → part II).</li>
+    <li>B.162: I – ATTR-CM (E85; tafamidis), II – oHCM (I42.1; mavacamten). The substance-based split is confirmed by ICD-10 codes.</li>
+   </ul>
+   <h3>Spending</h3>
+   <ul>
+    <li>Substance refund (sum over EANs in the “Programy lekowe” sheet of DGL statements) split into programme × voivodeship in proportion to units billed in IV.3.2 (a substance with several service codes: split between codes by persons). H2 = year (final report) − H1. 99.9% of the 2025–2026 refund amount matched.</li>
+    <li>Centre spending (12 months) = voivodeship spending × the centre’s patient share — an estimate.</li>
+   </ul>
+   <h3>Limitations</h3>
+   <ul>
+    <li>Centres are located at city level (approximate coordinates); several centres in one city are spread out for readability.</li>
+    <li>Spending 2016 – H1 2020: the report did not separate programmes from chemotherapy — programme shares are taken from later periods (for drugs also used in chemotherapy, e.g. rituximab, trastuzumab, bevacizumab, values are indicative).</li>
+    <li>Centre and city figures are estimates — small values (&lt;10) are indicative only.</li>
+   </ul>
+  </div>
+ </details>
+</main>
+<div id="tip" hidden></div>
+<script>
+(function(){
+  var sel=document.getElementById('f-prog'); if(sel) sel.innerHTML='<option>Loading data…</option>';
+  function fail(e){
+    if(sel) sel.innerHTML='<option>Could not load the data</option>';
+    var m=document.createElement('div'); m.style.cssText='margin:12px;padding:12px;border:1px solid #d03b3b;border-radius:8px;color:#d03b3b;font:14px system-ui';
+    m.innerHTML='Could not load the data ('+(e&&e.message?e.message:e)+'). <a href="#" onclick="location.reload();return false">Try again</a>';
+    var f=document.querySelector('.filters')||document.body; f.parentNode.insertBefore(m,f.nextSibling);
+  }
+  fetch('data.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+   .then(function(d){ window.NFZ_DATA=d; var s=document.createElement('script'); s.src='app.js?v=20261208'; s.onerror=function(){fail(new Error('app.js'))}; document.body.appendChild(s); })
+   .catch(fail);
+  window.addEventListener('error',function(ev){ if(!window.__nfzOk && ev.message) console.error(ev.message); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programy lekowe NFZ – pacjenci i wydatki</title>
+<style>
+:root{color-scheme:light;
+ --page:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--axis:#c3c2b7;--ring:rgba(11,11,11,.10);
+ --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--s6:#008300;--s7:#6250d6;--s8:#e34948;--other:#b4b2ab;
+ --up:#006300;--down:#d03b3b;--land:#f0efec;--sel:#eb6834;--wash:rgba(42,120,214,.07)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+ --page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);
+ --s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#008300;--s7:#9085e9;--s8:#e66767;--other:#5d5c58;
+ --up:#0ca30c;--down:#e66767;--land:#242422;--sel:#d95926;--wash:rgba(57,135,229,.12)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:20px 24px 8px;max-width:1400px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px;font-weight:650}
+.sub{color:var(--ink2);font-size:13px}
+.filters{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--ring)}
+.frow{max-width:1400px;margin:0 auto;padding:10px 24px;display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.f{display:flex;flex-direction:column;gap:3px;min-width:150px;flex:1}
+.f.wide{flex:2;min-width:240px}
+.f label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+select,button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:7px 9px;max-width:100%}
+button{cursor:pointer}
+button:hover{background:var(--wash)}
+main{max-width:1400px;margin:0 auto;padding:14px 24px 40px}
+#scope{font-size:13px;color:var(--ink2);margin:2px 0 12px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.tile,.card{background:var(--surface);border:1px solid var(--ring);border-radius:12px}
+.tile{padding:12px 14px}
+.tl{font-size:12px;color:var(--ink2)}
+.tv{font-size:28px;font-weight:600;margin:2px 0}
+.ts{font-size:12px;color:var(--muted)}
+.na{color:var(--muted);font-size:20px}
+.delta.up{color:var(--up)}.delta.down{color:var(--down)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.card{padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0;font-weight:620}
+.card .cs{font-size:12px;color:var(--muted);margin:2px 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink2);margin-top:6px}
+.lg{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.sw.ln{height:0;width:16px;border-top:2px solid;border-radius:0;background:none}
+.sw.ln.dash{border-top-style:dashed}
+svg text.tick{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+svg line.grid{stroke:var(--grid);stroke-width:1}
+svg line.axis{stroke:var(--axis);stroke-width:1}
+svg .xhair{stroke:var(--axis);stroke-width:1}
+.empty{padding:40px 10px;text-align:center;color:var(--muted);font-size:13px}
+#map svg{display:block;max-height:560px}
+.pl{fill:var(--land);stroke:var(--axis);stroke-width:1.2;stroke-linejoin:round}
+.owlbl{fill:var(--muted);opacity:.55;font-weight:600;pointer-events:none}
+.owlbl.on{opacity:.9;fill:var(--ink2)}
+.bub{fill:var(--s1);fill-opacity:.72;stroke:var(--surface);cursor:pointer}
+.bub:hover{fill-opacity:1}
+.bub.sel{fill:var(--sel);fill-opacity:.9}
+.bub.dim{fill-opacity:.18}
+.bub.ow{stroke-width:2}
+.bublbl{fill:#fff;font-size:11px;font-weight:600;pointer-events:none}
+.seg{display:inline-flex;border:1px solid var(--ring);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:4px 10px;font-size:12px}
+.seg button.on{background:var(--s1);color:#fff}
+.seg{flex:none}
+.grid2.mt{grid-template-columns:1fr 1.35fr}
+#t-centres td:nth-child(2){min-width:260px}
+#t-centres td:nth-child(3){white-space:nowrap}
+.chead{display:flex;justify-content:space-between;gap:10px;align-items:start}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:600;color:var(--ink2);text-align:left;border-bottom:1px solid var(--axis);padding:6px 8px;white-space:nowrap;font-size:12px}
+td{padding:6px 8px;border-bottom:1px solid var(--grid)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--wash)}
+tr.sel{background:var(--wash);box-shadow:inset 3px 0 0 var(--sel)}
+tfoot td{font-weight:600;border-top:1px solid var(--axis)}
+th.sortable{cursor:pointer}
+th.s1::after{content:" ▲"}th.s-1::after{content:" ▼"}
+.muted{color:var(--muted)}
+.dlt{font-size:11px}.dlt.up{color:var(--up)}.dlt.down{color:var(--down)}
+th.qsel{color:var(--ink);box-shadow:inset 0 -2px 0 var(--s1)}
+table.qt td,table.qt th{padding:5px 7px}
+.flag{font-size:10px;border:1px solid var(--axis);border-radius:4px;padding:0 4px;color:var(--ink2)}
+.scroll{max-height:520px;overflow:auto}
+#tip{position:fixed;z-index:20;background:var(--surface);border:1px solid var(--ring);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.15);padding:8px 10px;font-size:12px;max-width:340px;pointer-events:none}
+.tt-h{font-weight:600;margin-bottom:4px}
+.tt-r{display:grid;grid-template-columns:16px 1fr auto;gap:6px;align-items:center;padding:1px 0}
+.tt-r b{font-variant-numeric:tabular-nums;font-weight:600}
+.tt-t{border-top:1px solid var(--grid);margin-top:3px;padding-top:3px}
+.tt-n{color:var(--muted);margin-top:3px}
+details.card{margin-top:14px}
+details summary{cursor:pointer;font-weight:620;font-size:15px}
+.meth{font-size:13px;color:var(--ink2);max-width:1000px}
+.meth h3{font-size:13px;color:var(--ink);margin:14px 0 4px}
+.meth li{margin:3px 0}
+@media (max-width:900px){.kpi{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.tv{font-size:22px}header,main,.frow{padding-left:12px;padding-right:12px}.filters{position:static}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Programy lekowe NFZ — pacjenci i wydatki płatnika</h1>
+ <div class="sub">Liczba pacjentów w czasie (kraj → województwo → miasto → ośrodek) i wartość refundacji leków. Dane NFZ (sprawozdania IV.3.2, refundacja EAN, zestawienia ICD-10×EAN), stan: I półrocze 2026.</div>
+</header>
+<div class="filters"><div class="frow">
+ <div class="f wide"><label for="f-prog">Program lekowy</label><select id="f-prog"></select></div>
+ <div class="f wide"><label for="f-sub">Produkt / substancja</label><select id="f-sub"></select></div>
+ <div class="f"><label for="f-ow">Województwo</label><select id="f-ow"></select></div>
+ <div class="f"><label for="f-city">Miasto</label><select id="f-city"></select></div>
+ <div class="f wide"><label for="f-centre">Ośrodek</label><select id="f-centre"></select></div>
+ <div class="f"><label for="f-win">Kwartał</label><select id="f-win"></select></div>
+ <button id="reset" title="Wyczyść filtry geografii i produktu">Wyczyść</button>
+</div></div>
+<main>
+ <div id="scope"></div>
+ <section class="kpi" id="kpi"></section>
+ <div class="grid2">
+  <div class="card"><h2>Pacjenci w kwartale</h2><div class="cs" id="pat-sub"></div><div id="c-pat"></div><div class="legend" id="l-pat"></div></div>
+  <div class="card"><h2>Zmiana liczby pacjentów kwartał do kwartału</h2><div class="cs">Różnica liczby pacjentów na terapii względem poprzedniego kwartału · najedź, aby zobaczyć rozbicie na substancje</div><div id="c-hist"></div><div class="legend" id="l-hist"></div></div>
+ </div>
+ <div class="card" style="margin-bottom:14px"><h2>Pacjenci wg kwartałów</h2><div class="cs">Liczba pacjentów na terapii w kwartale i zmiana kw/kw (pod liczbą) · kliknij nagłówek kwartału, aby wybrać go dla mapy i tabel</div><div class="scroll" id="t-q"></div></div>
+ <div class="grid2">
+  <div class="card"><h2>Wydatki płatnika na leki</h2><div class="cs" id="spend-sub"></div><div id="c-spend"></div><div class="legend" id="l-spend"></div></div>
+  <div class="card"><h2>Struktura produktów</h2><div class="cs">Wybrany kwartał · udziały liczone do sumy pokazanych substancji · kliknij wiersz, aby filtrować po substancji</div><div class="scroll" id="t-prod"></div></div>
+ </div>
+ <div class="grid2 mt">
+  <div class="card"><div class="chead"><div><h2>Mapa ośrodków</h2><div class="cs" id="map-sub"></div></div><div class="seg"><button data-map="centres">Ośrodki</button><button data-map="ow">Województwa</button></div></div><div id="map"></div></div>
+  <div class="card"><h2>Ośrodki</h2><div class="cs" id="tbl-sub"></div><div class="scroll" id="t-centres"></div><div class="cs">* Surowe = liczba z zestawienia NFZ dla okna 4 kwartałów kończącego się w wybranym kwartale, przed kalibracją („&lt;5” = 1,5; maksimum po kodach EAN).</div></div>
+ </div>
+ <details class="card" open>
+  <summary>Metodologia i jakość danych</summary>
+  <div class="meth">
+   <p id="qa-prog"></p>
+   <h3>Kontrola kwartałów względem realizacji NFZ (wybrany program, pokazane substancje)</h3>
+   <div id="qa-q"></div>
+   <h3>Źródła (NFZ, folder „Claude / Dane NFZ”)</h3>
+   <ul>
+    <li><b>Tabela IV.3.2 „Leczenie szpitalne – programy lekowe”</b> ze sprawozdań okresowych NFZ (uchwały Rady NFZ), I półrocze 2016 – I półrocze 2026: liczba rozliczonych jednostek i liczba osób dla każdego programu, świadczenia (substancji) i oddziału wojewódzkiego. Dane narastające: II półrocze = rok − I półrocze (jednostki); liczba osób w roku i w I półroczu.</li>
+    <li><b>Komunikaty DGL o kwocie refundacji wg EAN</b> (programy lekowe i chemioterapia), I półrocze 2016 – I półrocze 2026; za rok użyto raportów końcowych. Od 2020 r. raport rozdziela programy lekowe i chemioterapię; wcześniej udział programów dla EAN przyjęto z najbliższego okresu z podziałem.</li>
+    <li><b>Liczba pacjentów wg ICD-10 i EAN w ośrodkach</b> (Otwarte Dane NFZ): 7 kroczących okien 4-kwartalnych (2024 … III kw. 2025–II kw. 2026), wartości 1–4 utajnione jako „&lt;5”.</li>
+    <li><b>Raport „Programy lekowe” NFZ</b> (stan na 30.11.2026): przypisanie EAN→program, kody ICD-10 programów, nazwy programów oraz umowy ośrodków na 2026 r. (arkusz „Kontrakty”).</li>
+   </ul>
+   <h3>Zakres</h3>
+   <ul>
+    <li>Wszystkie programy lekowe, w których od 2024 r. rozliczono substancje czynne (145 programów + RDTL). Programy nowe, bez danych w sprawozdaniach (B.178, B.179), pojawią się po publikacji kolejnych tabel.</li>
+    <li>W programie B.6 pokazano tylko leki PD-1/PD-L1 (udziały liczone do ich sumy). B.12.FM i B.162 mają dodatkowo widoki części programu (opis niżej).</li>
+   </ul>
+   <h3>Łączenie i kalibracja</h3>
+   <ul>
+    <li>Kody EAN ujednolicono (14-cyfrowy GTIN z wiodącym zerem). Każdy wiersz ośrodek×ICD×EAN przypisano do programu wg zgodności ICD-10 z programami, w których refundowany jest dany EAN; przy kilku pasujących programach udział wg liczby osób z IV.3.2 w województwie i umów ośrodka. Kody Z51.x i przerzuty C77–C79 dzielone proporcjonalnie do pewnych rozpoznań ośrodka; pozostałe kody → RDTL. Leki z katalogu chemioterapii z rozpoznaniem onkologicznym spoza programów traktowane jako chemioterapia (pominięte).</li>
+    <li>Pacjent ośrodka dla substancji = maksimum po kodach EAN, „&lt;5” = 1,5.</li>
+    <li>Cel kalibracji dla substancji × województwo: okno 2024 i 2025 = liczba osób w roku z IV.3.2; okna kończące się w II kw. = I półrocze × relacja rok/I półrocze; okna pośrednie interpolowane. Ośrodki w województwie skalowane tak, by suma = cel.</li>
+    <li>Jeśli IV.3.2 wykazuje pacjentów w województwie, a zestawienie ośrodków nie ma rekordów (np. EAN nieobecny w raporcie leków), pacjentów przypisano ośrodkom z umową 2026 na program proporcjonalnie do wartości umowy na leki (oznaczenie „umowa”); bez umów — pozycja „ośrodki nieustalone” w województwie. Dotyczy ok. 7% pacjentów (W7), głównie programów bez danych EAN w zestawieniach (np. B.28, B.30, B.57 – toksyna botulinowa).</li>
+    <li>„Pacjenci” przy wszystkich substancjach = suma po substancjach (konwencja NFZ); pacjent leczony skojarzeniem liczony jest przy każdej substancji.</li>
+   </ul>
+   <h3>Pacjenci w kwartale</h3>
+   <ul>
+    <li>Dla każdej substancji i województwa wyznaczono 10 kwartałów (I kw. 2024–II kw. 2026) nieujemną metodą najmniejszych kwadratów z oknami 4-kwartalnymi oraz liczbami osób za lata i I półrocza z IV.3.2 (półrocze = (1+r)×średnia kwartalna, rok = (1+3r)×średnia, r z relacji rok/I półrocze). Mediana odchylenia od NFZ 0,8%, 95% przypadków poniżej 4% (tabela kontrolna wyżej).</li>
+    <li>Ośrodek otrzymuje udział w kwartale województwa równy jego udziałowi w oknach obejmujących kwartał. Kwartały I–III 2024 są brzegowe; w latach wprowadzenia leku model jest mniej trafny.</li>
+   </ul>
+   <h3>Części programów</h3>
+   <ul>
+    <li>B.12.FM: I – chłoniak grudkowy (obinutuzumab, mosunetuzumab), II – chłoniaki z dużych komórek B (polatuzumab wedotyny, tafasytamab, glofitamab, lonkastuksymab tezyryny, piksantron), III – MCL (ibrutynib), IV – MZL (zanubrutynib), V – CAR-T. Epkorytamab dzielony wg ICD-10 w ośrodku (C82 → cz. I, pozostałe → cz. II).</li>
+    <li>B.162: I – ATTR-CM (E85; tafamidis), II – oHCM (I42.1; mawakamten). Podział wg substancji potwierdzają kody ICD-10.</li>
+   </ul>
+   <h3>Wydatki</h3>
+   <ul>
+    <li>Refundacja substancji (suma po EAN z arkusza „Programy lekowe” komunikatów DGL) rozdzielona na program × województwo proporcjonalnie do jednostek rozliczonych w IV.3.2 (substancja z kilkoma kodami świadczeń: podział między kody wg liczby osób). II półrocze = rok (raport końcowy) − I półrocze. Dopasowano 99,9% kwoty refundacji 2025–2026.</li>
+    <li>Wydatki ośrodka (12 mies.) = wydatki województwa × udział ośrodka w pacjentach — szacunek.</li>
+   </ul>
+   <h3>Ograniczenia</h3>
+   <ul>
+    <li>Lokalizacja ośrodków na poziomie miasta (współrzędne przybliżone), kilka ośrodków w jednym mieście rozsuniętych dla czytelności.</li>
+    <li>Wydatki 2016 – I półr. 2020: raport nie rozdzielał programów i chemioterapii — udział programów przyjęto z późniejszych okresów (dla leków używanych też w chemioterapii, np. rytuksymab, trastuzumab, bewacyzumab, wartości orientacyjne).</li>
+    <li>Liczby w ośrodkach i miastach to szacunki — wartości małe (&lt;10) traktować orientacyjnie.</li>
+   </ul>
+  </div>
+ </details>
+</main>
+<div id="tip" hidden></div>
+<script>
+(function(){
+  var sel=document.getElementById('f-prog'); if(sel) sel.innerHTML='<option>Ładowanie danych…</option>';
+  function fail(e){
+    if(sel) sel.innerHTML='<option>Nie udało się wczytać danych</option>';
+    var m=document.createElement('div'); m.style.cssText='margin:12px;padding:12px;border:1px solid #d03b3b;border-radius:8px;color:#d03b3b;font:14px system-ui';
+    m.innerHTML='Nie udało się wczytać danych ('+(e&&e.message?e.message:e)+'). <a href="#" onclick="location.reload();return false">Spróbuj ponownie</a>';
+    var f=document.querySelector('.filters')||document.body; f.parentNode.insertBefore(m,f.nextSibling);
+  }
+  fetch('data.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+   .then(function(d){ window.NFZ_DATA=d; var s=document.createElement('script'); s.src='app.js?v=20261208'; s.onerror=function(){fail(new Error('app.js'))}; document.body.appendChild(s); })
+   .catch(fail);
+  window.addEventListener('error',function(ev){ if(!window.__nfzOk && ev.message) console.error(ev.message); });
+})();
+</script>
+</body>
+</html>
