@@ -170,7 +170,7 @@ function barChart(el, cfg){
     s += `<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" class="${k?'grid':'axis'}"/>`;
     s += `<text x="${m.l-8}" y="${yy+4}" class="tick" text-anchor="end">${esc(cfg.fmtAxis?cfg.fmtAxis(v):(ymax<20?nf1.format(v):fmtN(v)))}</text>`; }
   const every = Math.ceil(n / Math.max(1, Math.floor(iw/62)));
-  cfg.labels.forEach((lb,i)=>{ if (i%every && i!==n-1) return;
+  cfg.labels.forEach((lb,i)=>{ if ((n-1-i)%every) return;
     const cx = m.l+bw*i+bw/2; const t=(cfg.ticks||cfg.labels)[i];
     s += `<text x="${cx}" y="${H-m.b+16}" class="tick" text-anchor="middle">${esc(t)}</text>`; });
   // bars (stacked, 2px surface gap, rounded top)
@@ -287,8 +287,8 @@ function renderDelta(qg){
   [-1,-.5,0,.5,1].forEach(k=>{ const v=mx*k, yy=y(v); s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" class="${k?'grid':'axis'}"/><text x="${m.l-8}" y="${yy+4}" class="tick" text-anchor="end">${v>0?'+':''}${fmtN(v)}</text>`; });
   d.forEach((v,i)=>{ const cx=m.l+bw*i+bw/2; const y0=y(0), y1=y(v); const top=Math.min(y0,y1), h=Math.max(1,Math.abs(y1-y0));
     s+=`<rect x="${cx-barW/2}" y="${top}" width="${barW}" height="${h}" rx="3" fill="${v>=0?css('--s1'):css('--s8')}"/>`;
-    s+=`<text x="${cx}" y="${H-m.b+16}" class="tick" text-anchor="middle">${esc(ticks[i])}</text>`;
-    if (n<=12) s+=`<text x="${cx}" y="${v>=0?top-5:top+h+13}" class="tick" text-anchor="middle">${v>=0?'+':'−'}${fmtN(Math.abs(v))}</text>`; });
+    if (!((n-1-i)%Math.ceil(n/Math.max(1,Math.floor(iw/62))))) s+=`<text x="${cx}" y="${H-m.b+16}" class="tick" text-anchor="middle">${esc(ticks[i])}</text>`;
+    if (n<=12 && bw>=34) s+=`<text x="${cx}" y="${v>=0?top-5:top+h+13}" class="tick" text-anchor="middle">${v>=0?'+':'−'}${fmtN(Math.abs(v))}</text>`; });
   d.forEach((_,i)=> s+=`<rect class="hit" data-i="${i}" x="${m.l+bw*i}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent"/>`);
   s+='</svg>'; box.innerHTML=s;
   box.querySelectorAll('.hit').forEach(h=>{ h.addEventListener('mousemove',ev=>{ const i=+h.dataset.i, q=i+1;
